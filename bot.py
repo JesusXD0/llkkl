@@ -202,6 +202,7 @@ async def on_member_remove(member: discord.Member):
             f"Gracias por haber sido parte de **{NOMBRE}**. Te deseamos mucho éxito, "
             f"las puertas siempre estarán abiertas."
         ),
+        imagen="despedida.png",
     )
 
 
