@@ -16,7 +16,8 @@ from discord.ext import commands
 TOKEN = os.getenv("TOKEN")
 
 NOMBRE = "Grupo Televisa"
-COLOR_TELEVISA = discord.Color.from_rgb(5, 10, 48)       # #050a30
+COLOR_TELEVISA = discord.Color.from_rgb(255, 153, 0)     # Naranja corporativo #FF9900
+COLOR_TELEVISA_AZUL = discord.Color.from_rgb(5, 10, 48)  # Azul original, disponible en /embed
 PIE_EMBED = NOMBRE                                       # pie fijo de las tarjetas del /embed
 
 CANAL_BIENVENIDA_ID = 1554327372919079043
@@ -144,8 +145,8 @@ async def _canal_por_id(canal_id: int):
     return canal
 
 
-async def enviar_tarjeta(canal_id: int, descripcion: str, contenido: Optional[str] = None, ping: bool = False):
-    """Tarjeta azul #050a30 con la imagen fondo.png grande abajo."""
+async def enviar_tarjeta(canal_id: int, descripcion: str, contenido: Optional[str] = None, ping: bool = False, imagen: str = "welcome.png"):
+    """Envía una tarjeta corporativa con la imagen indicada."""
     canal = await _canal_por_id(canal_id)
     if canal is None:
         print(f" No encontré el canal {canal_id}.")
@@ -154,12 +155,12 @@ async def enviar_tarjeta(canal_id: int, descripcion: str, contenido: Optional[st
     embed = discord.Embed(description=descripcion, color=COLOR_TELEVISA)
 
     kwargs = {}
-    ruta = buscar_archivo("fondo.png")
+    ruta = buscar_archivo(imagen)
     if ruta:
-        embed.set_image(url="attachment://fondo.png")
-        kwargs["file"] = discord.File(ruta, filename="fondo.png")
+        embed.set_image(url=f"attachment://{imagen}")
+        kwargs["file"] = discord.File(ruta, filename=imagen)
     else:
-        print(" No encontré fondo.png junto a bot.py: el mensaje sale sin imagen.")
+        print(f" No encontré {imagen} junto a bot.py: el mensaje sale sin imagen.")
 
     try:
         await canal.send(
@@ -712,7 +713,8 @@ def guardar_borradores():
 MAX_BLOQUES_V2 = 8
 LIMITE_TEXTO_V2 = 3600   # Discord permite 4000 caracteres de texto en total por mensaje
 COLORES_V2 = {
-    "televisa": ("Televisa (azul)", COLOR_TELEVISA),
+    "televisa": ("Televisa (azul)", COLOR_TELEVISA_AZUL),
+    "naranja": ("Naranja Televisa #FF9900", COLOR_TELEVISA),
     "negro": ("Negro", discord.Color.from_rgb(15, 15, 15)),
     "dorado": ("Dorado #9c723d", discord.Color.from_rgb(156, 114, 61)),
     "rojo": ("Rojo", discord.Color.from_rgb(221, 46, 68)),
@@ -2093,11 +2095,11 @@ async def panel_reclutamiento(interaction: discord.Interaction):
     if not canal:
         return await interaction.response.send_message("No encontré el canal de reclutamiento.", ephemeral=True)
 
-    ruta_fondo = buscar_archivo("fondo.png")
+    ruta_fondo = buscar_archivo("formulario.png")
 
     if ruta_fondo is None:
         return await interaction.response.send_message(
-            "Falta **fondo.png** junto a bot.py. Súbelo en la misma carpeta.", ephemeral=True
+            "Falta **formulario.png** junto a bot.py. Súbelo en la misma carpeta.", ephemeral=True
         )
 
     lineas = [
@@ -2111,14 +2113,14 @@ async def panel_reclutamiento(interaction: discord.Interaction):
     lineas.append(f"> **En {URL_MXRP_COMANDOS} utiliza /tramitar ine o pasaporte.**")
 
     embed = discord.Embed(description="\n".join(lineas), color=COLOR_TELEVISA)
-    embed.set_image(url="attachment://fondo.png")
+    embed.set_image(url="attachment://formulario.png")
     embed.set_footer(text=NOMBRE, icon_url=interaction.guild.icon.url if interaction.guild.icon else None)
 
     try:
         await canal.send(
             embed=embed,
             view=PanelReclutamientoView(),
-            file=discord.File(ruta_fondo, filename="fondo.png"),
+            file=discord.File(ruta_fondo, filename="formulario.png"),
         )
     except Exception as e:
         print(f" Error publicando el panel de reclutamiento: {e!r}")
@@ -2439,8 +2441,6 @@ def embed_panel_noticias(guild: discord.Guild, con_imagen: bool) -> discord.Embe
         ),
         color=COLOR_TELEVISA,
     )
-    if con_imagen:
-        embed.set_image(url="attachment://fondo.png")
     embed.set_footer(text=f"{NOMBRE} · Noticias", icon_url=guild.icon.url if guild.icon else None)
     return embed
 
@@ -2526,12 +2526,15 @@ async def panel_noticias(interaction: discord.Interaction):
     await interaction.response.defer(ephemeral=True)
 
     kwargs = {}
-    ruta = buscar_archivo("fondo.png")
+    ruta = buscar_archivo("autoroles.png")
     if ruta:
-        kwargs["file"] = discord.File(ruta, filename="fondo.png")
+        kwargs["file"] = discord.File(ruta, filename="autoroles.png")
 
     try:
-        await canal.send(embed=embed_panel_noticias(interaction.guild, bool(ruta)), view=PanelNoticiasView(), **kwargs)
+        embed = embed_panel_noticias(interaction.guild, bool(ruta))
+        if ruta:
+            embed.set_image(url="attachment://autoroles.png")
+        await canal.send(embed=embed, view=PanelNoticiasView(), **kwargs)
     except Exception as e:
         print(f" Error publicando el panel de noticias: {e!r}")
         return await interaction.followup.send(f"No pude publicar el panel. Error: `{type(e).__name__}: {e}`", ephemeral=True)
@@ -3723,7 +3726,7 @@ async def pagos(
 # /panel-ventas   -> botón "Abrir ticket para comprar"; los tickets van a su propia categoría y todo llega al log.
 
 ROL_SEPARADOR_CLIENTES = 1571020877837897848
-COLOR_CLIENTES = discord.Color.from_rgb(30, 91, 216)      # azul brillante #1e5bd8 (cámbialo si lo quieres más oscuro)
+COLOR_CLIENTES = discord.Color.from_rgb(255, 153, 0)     # Naranja corporativo #FF9900
 
 NIVELES_CLIENTE = {
     1: {"nombre": "Cliente",            "rol": 1554546103301439588, "descuento": 10, "rol_descuento": 1571022087970226226},
